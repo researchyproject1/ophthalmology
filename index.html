@@ -62,7 +62,7 @@ p.lead{color:var(--muted);margin:0 0 22px}
 .btn.ghost{background:transparent}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .qcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
-.qhead{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12.5px;margin-bottom:10px}
+.qhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--muted);font-size:12.5px;margin-bottom:10px}
 .badge{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:11.5px}
 .badge.star{color:var(--gold);border-color:var(--gold)}
 .badge.files{color:var(--muted)}
@@ -739,7 +739,6 @@ function renderDeck(){
   var back=el('button','btn ghost','← Back'); back.onclick=function(){ history.back(); };
   head.appendChild(back);
   head.appendChild(el('span','counter', deck.title));
-  var sp=el('span','spacer'); head.appendChild(sp);
   if(deck.sortable){
     var srt=el('button','btn'+(S.sortRep?' primary':''),'ترتيب حسب الأهمية');
     srt.title='Sort questions by how many source files they appeared in, most first';
@@ -747,6 +746,7 @@ function renderDeck(){
     srt.onclick=function(){ setSortRep(!S.sortRep); };
     head.appendChild(srt);
   }
+  var sp=el('span','spacer'); head.appendChild(sp);
   head.appendChild(el('span','counter', (deck.i+1)+' / '+deck.list.length));
   app.appendChild(head);
 
