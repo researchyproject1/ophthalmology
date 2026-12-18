@@ -65,6 +65,7 @@ p.lead{color:var(--muted);margin:0 0 22px}
 .qhead{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12.5px;margin-bottom:10px}
 .badge{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:11.5px}
 .badge.star{color:var(--gold);border-color:var(--gold)}
+.badge.files{color:var(--muted)}
 .qtext{font-size:19px;line-height:1.45;margin:0 0 16px;font-weight:600}
 .opts{display:flex;flex-direction:column;gap:9px;margin-bottom:16px}
 .opt{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);background:transparent;
@@ -634,6 +635,7 @@ var KEY = 'ophth.v1';
 var DEF = {
   v: 1,
   theme: 'light',
+  sortRep: false,          // question lists sorted most-repeated first
   answers: {},            // id -> {c: chosen key, s: showAnswer used, ok: bool}
   wrong: [], tricky: [], important: [],
   rapid: { on: true, keys: {
@@ -662,6 +664,20 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} 
 var byId = {}, byLec = {}, lecName = {};
 D.questions.forEach(function(q){ byId[q.id]=q; (byLec[q.l]=byLec[q.l]||[]).push(q); });
 D.lectures.forEach(function(l){ lecName[l.order]=l.name; });
+
+/* ---------- source-file coverage ---------- */
+var FC = {}, FILE_TOTAL = 0;
+(function(){
+  var all = {};
+  D.questions.forEach(function(q){
+    var f = {};
+    (q.src||[]).forEach(function(x){ if(x && x.f){ f[x.f]=1; all[x.f]=1; } });
+    FC[q.id] = Object.keys(f).length;
+  });
+  FILE_TOTAL = Object.keys(all).length;
+})();
+function byRepeat(a,b){ return (FC[b.id]||0)-(FC[a.id]||0); }
+
 function inLec(order, type){
   return (byLec[order]||[]).filter(function(q){ return q.t===type; });
 }
@@ -724,6 +740,13 @@ function renderDeck(){
   head.appendChild(back);
   head.appendChild(el('span','counter', deck.title));
   var sp=el('span','spacer'); head.appendChild(sp);
+  if(deck.sortable){
+    var srt=el('button','btn'+(S.sortRep?' primary':''),'ترتيب حسب الأهمية');
+    srt.title='Sort questions by how many source files they appeared in, most first';
+    srt.setAttribute('aria-pressed', S.sortRep?'true':'false');
+    srt.onclick=function(){ setSortRep(!S.sortRep); };
+    head.appendChild(srt);
+  }
   head.appendChild(el('span','counter', (deck.i+1)+' / '+deck.list.length));
   app.appendChild(head);
 
@@ -732,6 +755,8 @@ function renderDeck(){
   qh.appendChild(el('span','badge', 'Lecture '+q.l));
   qh.appendChild(el('span','badge', esc(q.lec)));
   if(q.st) qh.appendChild(el('span','badge star','★ starred source'));
+  var nf=FC[q.id]||0;
+  if(nf) qh.appendChild(el('span','badge files', nf+' of '+FILE_TOTAL+' files'));
   if(q.cv==='not named in the book') qh.appendChild(el('span','tag nf','not found in the book'));
   else if(q.cv) qh.appendChild(el('span','tag partial','partially covered'));
   var src=el('span','srcicon','i'); src.title='Source'; src.setAttribute('role','button'); src.setAttribute('tabindex','0');
@@ -953,8 +978,21 @@ function placeholder(title, note){
 
 /* ---------- deck control ---------- */
 function openDeck(list, title, hash){
-  deck.list=list.filter(Boolean); deck.i=0; deck.title=title;
+  deck.base=list.filter(Boolean); deck.i=0; deck.title=title;
+  deck.sortable=!(hash && hash.indexOf('#/exam/')===0);
+  deck.list=(deck.sortable && S.sortRep) ? deck.base.slice().sort(byRepeat) : deck.base.slice();
   if(hash && location.hash!==hash) history.pushState(null,'',hash);
+  renderDeck();
+}
+function setSortRep(v){
+  S.sortRep=!!v; save();
+  if(deck.active && deck.base && deck.sortable){
+    var cur=deck.list[deck.i], list=deck.base.slice();
+    if(S.sortRep) list.sort(byRepeat);
+    deck.list=list;
+    var idx=cur?list.indexOf(cur):-1;
+    deck.i=idx>=0?idx:0;
+  }
   renderDeck();
 }
 
